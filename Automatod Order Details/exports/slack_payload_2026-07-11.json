@@ -1,0 +1,8 @@
+{
+  "text": "Daily E-Commerce Report Summary: 2026-07-11",
+  "net_revenue": 566305.37,
+  "completed_orders": 2193,
+  "alerts": [
+    "High Failure Rate: 11.45% of transactions failed today (Threshold: 5.0%)."
+  ]
+}
