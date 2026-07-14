@@ -5,26 +5,95 @@ Automating working of  high-volume e-commerce platform that processes thousands 
 
 This project deploys a Docker-based n8n workflow that fetches daily e-commerce order data, summarizes it, and emails a report every day at 8:00 AM IST.
 
+The workflow uses a simulated orders API included in this repository, plus a local Mailpit inbox for safe email testing.
+
+Automated Daily Order Reports with n8n
+
 The report includes:
 
 - Total paid orders
 - Total revenue
 - Top 3 cities by order count
-
-The workflow uses a simulated orders API included in this repository, plus a local Mailpit inbox for safe email testing.
-
+  
 ## Architecture
+
+This is the workflow as it appears conceptually in the n8n graphical editor:
 
 ```mermaid
 flowchart LR
-  A["Schedule Trigger<br/>8:00 AM IST"] --> B["Build previous-day<br/>report window"]
-  B --> C["Fetch orders from<br/>mock API"]
-  C --> D["Validate and summarize<br/>orders"]
-  D --> E["Email daily report"]
-  C -. on failure .-> F["Error workflow"]
-  D -. on failure .-> F
-  E -. on failure .-> F
-  F --> G["Email failure alert"]
+  A["Schedule Trigger<br/>8:00 AM IST"] --> B["Code<br/>Build Report Window"]
+  B --> C["HTTP Request<br/>Fetch Orders"]
+  C --> D["Code<br/>Summarize Orders"]
+  D --> E["Email Send<br/>Email Report"]
+
+  F["Error Trigger"] --> G["Code<br/>Build Failure Email"]
+  G --> H["Email Send<br/>Email Failure Alert"]
+```
+
+Main workflow:
+
+```text
+[Schedule Trigger] -> [Code: Build Report Window] -> [HTTP Request: Fetch Orders] -> [Code: Summarize Orders] -> [Email Send: Email Report]
+```
+
+Error workflow:
+
+```text
+[Error Trigger] -> [Code: Build Failure Email] -> [Email Send: Email Failure Alert]
+```
+
+## n8n Graphical Workflow Setup
+
+You can build the workflow manually in the n8n UI using these nodes.
+
+### Main workflow nodes
+
+| Step | n8n node | Node name | Purpose |
+| --- | --- | --- | --- |
+| 1 | Schedule Trigger | `8:00 AM IST Schedule` | Runs automatically every day at 8:00 AM IST |
+| 2 | Code | `Build Report Window` | Calculates the previous day's date in IST |
+| 3 | HTTP Request | `Fetch Orders` | Calls the local mock orders API |
+| 4 | Code | `Summarize Orders` | Calculates total orders, revenue, and top 3 cities |
+| 5 | Email Send | `Email Report` | Sends the daily summary email |
+
+### Error workflow nodes
+
+| Step | n8n node | Node name | Purpose |
+| --- | --- | --- | --- |
+| 1 | Error Trigger | `Workflow Error Trigger` | Starts when the main workflow fails |
+| 2 | Code | `Build Failure Email` | Formats the failure details |
+| 3 | Email Send | `Email Failure Alert` | Sends the alert email |
+
+### Important node settings
+
+Schedule Trigger:
+
+```text
+Mode: Cron
+Expression: 0 8 * * *
+Timezone: Asia/Kolkata
+```
+
+HTTP Request:
+
+```text
+Method: GET
+URL: http://mock-orders-api:3000/orders
+Query parameter:
+  date = {{$json.reportDate}}
+Retry on fail: enabled
+Max tries: 3
+```
+
+Email Send:
+
+```text
+SMTP credential: select your SMTP account
+From: {{$env.SMTP_FROM_EMAIL}}
+To: {{$env.REPORT_RECIPIENT}}
+Subject: {{$json.subject}}
+Text: {{$json.text}}
+HTML: {{$json.html}}
 ```
 
 ## Project Structure
@@ -211,23 +280,3 @@ docker compose start mock-orders-api
 - Put n8n behind HTTPS if exposing it outside a private network.
 - Monitor failed executions in n8n and keep the error workflow active.
 - Add retention rules for old executions if order volume is high.
-
-## GitHub Submission
-
-Create a new GitHub repository, then push this project:
-
-```bash
-git init
-git add .
-git commit -m "Add n8n daily order report automation"
-git branch -M main
-git remote add origin https://github.com/<your-username>/<your-repo-name>.git
-git push -u origin main
-```
-
-Submit the final GitHub repository URL in this format:
-
-```text
-https://github.com/<your-username>/<your-repo-name>
-```
-
