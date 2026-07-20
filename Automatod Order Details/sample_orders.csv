@@ -1,0 +1,16 @@
+order_id,customer_name,city,order_value,status,date
+1001,Amit Kumar,Mumbai,1500.50,Completed,2023-10-25
+1002,Priya Sharma,Delhi,850.00,Completed,2023-10-25
+1003,Rahul Singh,Bangalore,2200.75,Completed,2023-10-25
+1004,Sneha Gupta,Mumbai,450.25,Completed,2023-10-25
+1005,Vikram Patel,Ahmedabad,3100.00,Completed,2023-10-25
+1006,Neha Desai,Mumbai,1250.00,Completed,2023-10-25
+1007,Rohan Mehta,Delhi,900.00,Completed,2023-10-25
+1008,Kiran Reddy,Hyderabad,1800.50,Completed,2023-10-25
+1009,Anjali Joshi,Pune,600.00,Completed,2023-10-25
+1010,Suresh Raina,Chennai,2750.25,Completed,2023-10-25
+1011,Pooja Verma,Bangalore,1100.00,Completed,2023-10-25
+1012,Karan Johar,Mumbai,3500.00,Completed,2023-10-25
+1013,Ritu Kapoor,Delhi,750.50,Completed,2023-10-25
+1014,Manoj Tiwari,Patna,400.00,Completed,2023-10-25
+1015,Divya Bharti,Bangalore,1950.75,Completed,2023-10-25

@@ -1,0 +1,112 @@
+{
+  "name": "Daily Order Summary Report",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 8 * * *"
+            }
+          ]
+        }
+      },
+      "id": "e6f8d0ab-4171-4775-9c98-123456789012",
+      "name": "Schedule Trigger",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1,
+      "position": [ 250, 300 ]
+    },
+    {
+      "parameters": {
+        "fileSelector": "/data/sample_orders.csv"
+      },
+      "id": "11111111-2222-3333-4444-555555555555",
+      "name": "Read Sample Orders",
+      "type": "n8n-nodes-base.readWriteFile",
+      "typeVersion": 1,
+      "position": [ 450, 300 ]
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "id": "22222222-3333-4444-5555-666666666666",
+      "name": "Extract CSV",
+      "type": "n8n-nodes-base.spreadsheetFile",
+      "typeVersion": 1,
+      "position": [ 650, 300 ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const items = $input.all();\nlet totalOrders = 0;\nlet totalRevenue = 0;\nconst cityCounts = {};\n\nfor (const item of items) {\n  const data = item.json;\n  if (data.status === 'Completed') {\n    totalOrders++;\n    totalRevenue += parseFloat(data.order_value || 0);\n    \n    const city = data.city || 'Unknown';\n    cityCounts[city] = (cityCounts[city] || 0) + 1;\n  }\n}\n\nconst sortedCities = Object.entries(cityCounts)\n  .sort((a, b) => b[1] - a[1])\n  .slice(0, 3)\n  .map(entry => `${entry[0]} (${entry[1]} orders)`);\n\nconst report = `Daily Order Summary\\n===================\\nTotal Orders: ${totalOrders}\\nTotal Revenue: ₹${totalRevenue.toFixed(2)}\\nTop 3 Cities:\\n1. ${sortedCities[0] || 'N/A'}\\n2. ${sortedCities[1] || 'N/A'}\\n3. ${sortedCities[2] || 'N/A'}`;\n\nreturn [{ json: { report, totalOrders, totalRevenue, topCities: sortedCities } }];"
+      },
+      "id": "33333333-4444-5555-6666-777777777777",
+      "name": "Process Data",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 1,
+      "position": [ 850, 300 ]
+    },
+    {
+      "parameters": {
+        "fromEmail": "reports@ecommerce.local",
+        "toEmail": "admin@ecommerce.local",
+        "subject": "Daily Order Summary Report",
+        "text": "={{ $json.report }}",
+        "options": {}
+      },
+      "id": "44444444-5555-6666-7777-888888888888",
+      "name": "Send Email",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2,
+      "position": [ 1050, 300 ]
+    }
+  ],
+  "connections": {
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "Read Sample Orders",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Sample Orders": {
+      "main": [
+        [
+          {
+            "node": "Extract CSV",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract CSV": {
+      "main": [
+        [
+          {
+            "node": "Process Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Process Data": {
+      "main": [
+        [
+          {
+            "node": "Send Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  }
+}
