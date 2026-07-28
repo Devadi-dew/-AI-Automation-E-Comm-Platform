@@ -1,0 +1,169 @@
+{
+  "name": "Failed Deliveries Alert Workflow",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "hours",
+              "hoursInterval": 1
+            }
+          ]
+        }
+      },
+      "id": "e21544a0-5345-4235-9836-8c9f5d141706",
+      "name": "Schedule Trigger",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1,
+      "position": [
+        220,
+        280
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT city, COUNT(order_id) as failed_count, ARRAY_AGG(order_id) as order_ids FROM orders WHERE delivery_status = 'Failed' GROUP BY city;"
+      },
+      "id": "893c5d6e-9ab1-47cc-a94f-4eb34789d20c",
+      "name": "PostgreSQL Query",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.2,
+      "position": [
+        440,
+        280
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "YOUR_POSTGRES_CREDENTIAL_ID",
+          "name": "Postgres account"
+        }
+      },
+      "onError": "stopPipeline"
+    },
+    {
+      "parameters": {
+        "jsCode": "let html = '<table border=\"1\" cellpadding=\"5\" cellspacing=\"0\"><tr><th>City</th><th>Failed Deliveries Count</th><th>Order IDs</th></tr>';\n\nfor (const item of $input.all()) {\n  html += `<tr><td>${item.json.city}</td><td>${item.json.failed_count}</td><td>${item.json.order_ids.join(', ')}</td></tr>`;\n}\n\nhtml += '</table>';\n\nreturn [{ json: { htmlTable: html } }];"
+      },
+      "id": "3dc2a5df-7b8f-4d9f-a83d-3b5a1b324d35",
+      "name": "Format HTML Table",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        660,
+        280
+      ]
+    },
+    {
+      "parameters": {
+        "fromEmail": "alerts@logisticsplatform.com",
+        "toEmail": "ops-team@logisticsplatform.com",
+        "subject": "Hourly Alert: Failed Deliveries Summary",
+        "html": "=<p>Hello Operations Team,</p><p>Here is the summary of failed deliveries for the past hour:</p><br>{{ $json.htmlTable }}<br><p>Please take immediate action to resolve these issues.</p>"
+      },
+      "id": "278f2371-3310-47db-b003-88746011b93d",
+      "name": "Send Alert Email",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2,
+      "position": [
+        880,
+        280
+      ],
+      "credentials": {
+        "smtp": {
+          "id": "YOUR_SMTP_CREDENTIAL_ID",
+          "name": "SMTP account"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "id": "a9a3b2b1-5c8e-4a8b-9d4f-3e8a5b2c7e10",
+      "name": "Error Trigger",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        220,
+        480
+      ]
+    },
+    {
+      "parameters": {
+        "fromEmail": "alerts@logisticsplatform.com",
+        "toEmail": "ops-team@logisticsplatform.com",
+        "subject": "URGENT: Logistics n8n Workflow Failed",
+        "html": "=<p>The Failed Deliveries Alert workflow encountered an error.</p><p>Error details: {{ $json.error.message }}</p><p>Node that failed: {{ $json.execution.lastNodeExecuted }}</p>"
+      },
+      "id": "b1b3c4d5-6e7f-8a9b-0c1d-2e3f4a5b6c7d",
+      "name": "Send Error Email",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2,
+      "position": [
+        440,
+        480
+      ],
+      "credentials": {
+        "smtp": {
+          "id": "YOUR_SMTP_CREDENTIAL_ID",
+          "name": "SMTP account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "PostgreSQL Query",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "PostgreSQL Query": {
+      "main": [
+        [
+          {
+            "node": "Format HTML Table",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format HTML Table": {
+      "main": [
+        [
+          {
+            "node": "Send Alert Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Error Trigger": {
+      "main": [
+        [
+          {
+            "node": "Send Error Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "saveExecutionProgress": true,
+    "saveManualExecutions": true,
+    "errorWorkflow": "this"
+  },
+  "versionId": "df10eb96-0f11-477d-8153-61fc0f7e4df7"
+}
